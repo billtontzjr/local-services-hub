@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local Services Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .hidden { display: none; }
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-blue-600 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-6 flex justify-between items-center">
+            <h1 class="text-2xl md:text-3xl font-bold">Local Services Hub</h1>
+            <button id="viewToggle" class="bg-white text-blue-600 px-4 py-2 rounded-lg font-semibold hover:bg-blue-50 transition duration-200">
+                Switch to Vendor Dashboard
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="container mx-auto px-4 py-8">
+
+        <!-- Customer View -->
+        <div id="customerView">
+            <h2 class="text-3xl font-bold text-gray-800 mb-8 text-center">Our Services</h2>
+
+            <!-- Service Cards -->
+            <div id="serviceCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                <!-- Services will be rendered here by JavaScript -->
+            </div>
+
+            <!-- Success Message (Hidden by default) -->
+            <div id="successMessage" class="hidden bg-green-100 border-l-4 border-green-500 text-green-700 p-4 rounded-lg mb-8 shadow-md">
+                <div class="flex items-center">
+                    <svg class="w-6 h-6 mr-3" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                    </svg>
+                    <p id="successMessageText" class="font-semibold"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vendor Dashboard -->
+        <div id="vendorView" class="hidden">
+            <h2 class="text-3xl font-bold text-gray-800 mb-8">Partner Bookings Dashboard</h2>
+
+            <!-- Active Bookings -->
+            <div class="mb-8">
+                <h3 class="text-2xl font-semibold text-gray-700 mb-4">Active Bookings</h3>
+                <div id="activeBookings" class="space-y-4">
+                    <!-- Active bookings will be rendered here -->
+                </div>
+                <div id="noActiveBookings" class="hidden bg-gray-100 p-6 rounded-lg text-center text-gray-600">
+                    No active bookings at this time.
+                </div>
+            </div>
+
+            <!-- Completed Bookings -->
+            <div>
+                <h3 class="text-2xl font-semibold text-gray-700 mb-4">Completed Bookings</h3>
+                <div id="completedBookings" class="space-y-4">
+                    <!-- Completed bookings will be rendered here -->
+                </div>
+                <div id="noCompletedBookings" class="hidden bg-gray-100 p-6 rounded-lg text-center text-gray-600">
+                    No completed bookings yet.
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Booking Modal -->
+    <div id="bookingModal" class="hidden fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <!-- Modal Header -->
+            <div class="bg-blue-600 text-white p-6 rounded-t-lg">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h3 id="modalServiceName" class="text-2xl font-bold"></h3>
+                        <p id="modalServicePrice" class="text-xl mt-1"></p>
+                    </div>
+                    <button id="closeModal" class="text-white hover:text-gray-200 transition duration-200">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-6">
+                <!-- Calendar Section -->
+                <div class="mb-6">
+                    <h4 class="text-lg font-semibold text-gray-700 mb-3">Select a Date</h4>
+                    <div id="calendar" class="grid grid-cols-7 gap-2">
+                        <!-- Calendar will be rendered here -->
+                    </div>
+                </div>
+
+                <!-- Time Slots Section -->
+                <div id="timeSlotsSection" class="hidden mb-6">
+                    <h4 class="text-lg font-semibold text-gray-700 mb-3">Available Time Slots</h4>
+                    <div id="timeSlots" class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                        <!-- Time slots will be rendered here -->
+                    </div>
+                </div>
+
+                <!-- User Information Form -->
+                <div id="userInfoSection" class="hidden mb-6">
+                    <h4 class="text-lg font-semibold text-gray-700 mb-3">Your Information</h4>
+                    <form id="bookingForm" class="space-y-4">
+                        <div>
+                            <label class="block text-gray-700 font-medium mb-2">Full Name</label>
+                            <input type="text" id="userName" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 font-medium mb-2">Address</label>
+                            <input type="text" id="userAddress" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 font-medium mb-2">Email</label>
+                            <input type="email" id="userEmail" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div class="flex items-center">
+                            <input type="checkbox" id="firstTimeDiscount" class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                            <label for="firstTimeDiscount" class="ml-2 text-gray-700 font-medium">I'm a first-time user (20% discount)</label>
+                        </div>
+                        <div id="priceDisplay" class="bg-blue-50 p-4 rounded-lg">
+                            <p class="text-gray-700">
+                                <span class="font-semibold">Total Price:</span>
+                                <span id="originalPrice" class="ml-2"></span>
+                                <span id="discountedPrice" class="ml-2 text-green-600 font-bold hidden"></span>
+                            </p>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Confirm Button -->
+                <div id="confirmButtonSection" class="hidden">
+                    <button id="confirmBooking" class="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold text-lg hover:bg-blue-700 transition duration-200">
+                        Confirm Booking
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===========================
+        // Data Management
+        // ===========================
+
+        const services = [
+            {
+                id: 'pest-control',
+                name: 'Pest Control',
+                price: 149,
+                description: 'Professional pest control services to keep your home safe and pest-free.'
+            },
+            {
+                id: 'window-cleaning',
+                name: 'Window Cleaning',
+                price: 99,
+                description: 'Crystal clear windows with our expert cleaning service.'
+            },
+            {
+                id: 'car-detailing',
+                name: 'Car Detailing',
+                price: 129,
+                description: 'Complete car detailing service to make your vehicle look brand new.'
+            }
+        ];
+
+        // Generate availability for the next 7 days
+        const availability = {};
+        const timeSlots = ['9:00 AM', '11:00 AM', '1:00 PM', '3:00 PM'];
+
+        function initializeAvailability() {
+            services.forEach(service => {
+                availability[service.id] = {};
+                for (let i = 0; i < 7; i++) {
+                    const date = new Date();
+                    date.setDate(date.getDate() + i);
+                    const dateKey = date.toISOString().split('T')[0];
+                    availability[service.id][dateKey] = [...timeSlots];
+                }
+            });
+        }
+
+        initializeAvailability();
+
+        let bookings = {
+            active: [],
+            completed: []
+        };
+
+        // Current booking state
+        let currentBooking = {
+            service: null,
+            date: null,
+            time: null
+        };
+
+        // ===========================
+        // View Management
+        // ===========================
+
+        const customerView = document.getElementById('customerView');
+        const vendorView = document.getElementById('vendorView');
+        const viewToggle = document.getElementById('viewToggle');
+
+        viewToggle.addEventListener('click', () => {
+            if (customerView.classList.contains('hidden')) {
+                customerView.classList.remove('hidden');
+                vendorView.classList.add('hidden');
+                viewToggle.textContent = 'Switch to Vendor Dashboard';
+            } else {
+                customerView.classList.add('hidden');
+                vendorView.classList.remove('hidden');
+                viewToggle.textContent = 'Switch to Customer View';
+                renderVendorDashboard();
+            }
+        });
+
+        // ===========================
+        // Customer View - Service Cards
+        // ===========================
+
+        function renderServiceCards() {
+            const container = document.getElementById('serviceCards');
+            container.innerHTML = services.map(service => `
+                <div class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-xl transition duration-300">
+                    <div class="p-6">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-2">${service.name}</h3>
+                        <p class="text-3xl font-bold text-blue-600 mb-4">$${service.price}</p>
+                        <p class="text-gray-600 mb-6">${service.description}</p>
+                        <button onclick="openBookingModal('${service.id}')" class="w-full bg-blue-600 text-white py-2 px-4 rounded-lg font-semibold hover:bg-blue-700 transition duration-200">
+                            Book Now
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ===========================
+        // Booking Modal
+        // ===========================
+
+        const bookingModal = document.getElementById('bookingModal');
+        const closeModal = document.getElementById('closeModal');
+
+        function openBookingModal(serviceId) {
+            const service = services.find(s => s.id === serviceId);
+            currentBooking.service = service;
+            currentBooking.date = null;
+            currentBooking.time = null;
+
+            document.getElementById('modalServiceName').textContent = service.name;
+            document.getElementById('modalServicePrice').textContent = `$${service.price}`;
+            document.getElementById('originalPrice').textContent = `$${service.price}`;
+
+            // Reset form
+            document.getElementById('bookingForm').reset();
+            document.getElementById('timeSlotsSection').classList.add('hidden');
+            document.getElementById('userInfoSection').classList.add('hidden');
+            document.getElementById('confirmButtonSection').classList.add('hidden');
+            document.getElementById('discountedPrice').classList.add('hidden');
+
+            renderCalendar();
+            bookingModal.classList.remove('hidden');
+        }
+
+        closeModal.addEventListener('click', () => {
+            bookingModal.classList.add('hidden');
+        });
+
+        // Close modal when clicking outside
+        bookingModal.addEventListener('click', (e) => {
+            if (e.target === bookingModal) {
+                bookingModal.classList.add('hidden');
+            }
+        });
+
+        // ===========================
+        // Calendar
+        // ===========================
+
+        function renderCalendar() {
+            const container = document.getElementById('calendar');
+            const days = [];
+
+            for (let i = 0; i < 7; i++) {
+                const date = new Date();
+                date.setDate(date.getDate() + i);
+                const dateKey = date.toISOString().split('T')[0];
+                const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+                const dayNum = date.getDate();
+                const month = date.toLocaleDateString('en-US', { month: 'short' });
+
+                days.push(`
+                    <button onclick="selectDate('${dateKey}')" class="date-btn bg-white border-2 border-gray-200 rounded-lg p-3 hover:border-blue-500 hover:bg-blue-50 transition duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <div class="text-xs text-gray-600 font-semibold">${dayName}</div>
+                        <div class="text-lg font-bold text-gray-800">${dayNum}</div>
+                        <div class="text-xs text-gray-500">${month}</div>
+                    </button>
+                `);
+            }
+
+            container.innerHTML = days.join('');
+        }
+
+        function selectDate(dateKey) {
+            currentBooking.date = dateKey;
+
+            // Update visual feedback
+            document.querySelectorAll('.date-btn').forEach(btn => {
+                btn.classList.remove('border-blue-600', 'bg-blue-100');
+                btn.classList.add('border-gray-200');
+            });
+            event.target.closest('button').classList.add('border-blue-600', 'bg-blue-100');
+            event.target.closest('button').classList.remove('border-gray-200');
+
+            renderTimeSlots();
+            document.getElementById('timeSlotsSection').classList.remove('hidden');
+        }
+
+        // ===========================
+        // Time Slots
+        // ===========================
+
+        function renderTimeSlots() {
+            const container = document.getElementById('timeSlots');
+            const availableSlots = availability[currentBooking.service.id][currentBooking.date];
+
+            container.innerHTML = availableSlots.map(slot => `
+                <button onclick="selectTime('${slot}')" class="time-btn bg-white border-2 border-gray-200 rounded-lg py-3 px-4 font-semibold text-gray-700 hover:border-blue-500 hover:bg-blue-50 transition duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    ${slot}
+                </button>
+            `).join('');
+        }
+
+        function selectTime(time) {
+            currentBooking.time = time;
+
+            // Update visual feedback
+            document.querySelectorAll('.time-btn').forEach(btn => {
+                btn.classList.remove('border-blue-600', 'bg-blue-100');
+                btn.classList.add('border-gray-200');
+            });
+            event.target.classList.add('border-blue-600', 'bg-blue-100');
+            event.target.classList.remove('border-gray-200');
+
+            document.getElementById('userInfoSection').classList.remove('hidden');
+            document.getElementById('confirmButtonSection').classList.remove('hidden');
+        }
+
+        // ===========================
+        // Discount Logic
+        // ===========================
+
+        const firstTimeCheckbox = document.getElementById('firstTimeDiscount');
+        firstTimeCheckbox.addEventListener('change', updatePrice);
+
+        function updatePrice() {
+            const originalPrice = document.getElementById('originalPrice');
+            const discountedPrice = document.getElementById('discountedPrice');
+            const basePrice = currentBooking.service.price;
+
+            if (firstTimeCheckbox.checked) {
+                const discounted = basePrice * 0.8;
+                originalPrice.innerHTML = `<span class="line-through text-gray-500">$${basePrice}</span>`;
+                discountedPrice.textContent = `$${discounted.toFixed(2)}`;
+                discountedPrice.classList.remove('hidden');
+            } else {
+                originalPrice.textContent = `$${basePrice}`;
+                discountedPrice.classList.add('hidden');
+            }
+        }
+
+        // ===========================
+        // Confirm Booking
+        // ===========================
+
+        document.getElementById('confirmBooking').addEventListener('click', () => {
+            const form = document.getElementById('bookingForm');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            const booking = {
+                id: Date.now(),
+                service: currentBooking.service.name,
+                serviceId: currentBooking.service.id,
+                name: document.getElementById('userName').value,
+                address: document.getElementById('userAddress').value,
+                email: document.getElementById('userEmail').value,
+                date: currentBooking.date,
+                time: currentBooking.time,
+                price: firstTimeCheckbox.checked
+                    ? (currentBooking.service.price * 0.8).toFixed(2)
+                    : currentBooking.service.price,
+                discount: firstTimeCheckbox.checked
+            };
+
+            // Add to bookings
+            bookings.active.push(booking);
+
+            // Remove the time slot from availability
+            const slots = availability[currentBooking.service.id][currentBooking.date];
+            const index = slots.indexOf(currentBooking.time);
+            if (index > -1) {
+                slots.splice(index, 1);
+            }
+
+            // Close modal
+            bookingModal.classList.add('hidden');
+
+            // Show success message
+            const date = new Date(currentBooking.date);
+            const formattedDate = date.toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+            document.getElementById('successMessageText').textContent =
+                `Thank you! Your booking for ${currentBooking.service.name} on ${formattedDate} at ${currentBooking.time} is confirmed.`;
+            document.getElementById('successMessage').classList.remove('hidden');
+
+            // Scroll to success message
+            document.getElementById('successMessage').scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            // Hide success message after 10 seconds
+            setTimeout(() => {
+                document.getElementById('successMessage').classList.add('hidden');
+            }, 10000);
+        });
+
+        // ===========================
+        // Vendor Dashboard
+        // ===========================
+
+        function renderVendorDashboard() {
+            renderActiveBookings();
+            renderCompletedBookings();
+        }
+
+        function renderActiveBookings() {
+            const container = document.getElementById('activeBookings');
+            const noBookings = document.getElementById('noActiveBookings');
+
+            if (bookings.active.length === 0) {
+                container.innerHTML = '';
+                noBookings.classList.remove('hidden');
+                return;
+            }
+
+            noBookings.classList.add('hidden');
+
+            // Sort by date and time
+            const sorted = [...bookings.active].sort((a, b) => {
+                const dateA = new Date(a.date + ' ' + a.time);
+                const dateB = new Date(b.date + ' ' + b.time);
+                return dateA - dateB;
+            });
+
+            container.innerHTML = sorted.map(booking => {
+                const date = new Date(booking.date);
+                const formattedDate = date.toLocaleDateString('en-US', {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+
+                return `
+                    <div class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition duration-200">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="flex-1">
+                                <h4 class="text-xl font-bold text-gray-800 mb-2">${booking.service}</h4>
+                                <div class="space-y-2 text-gray-600">
+                                    <p><span class="font-semibold">Customer:</span> ${booking.name}</p>
+                                    <p><span class="font-semibold">Address:</span> ${booking.address}</p>
+                                    <p><span class="font-semibold">Email:</span> ${booking.email}</p>
+                                    <p><span class="font-semibold">Date & Time:</span> ${formattedDate} at ${booking.time}</p>
+                                    <p><span class="font-semibold">Price:</span> $${booking.price}${booking.discount ? ' <span class="text-green-600">(First-time discount applied)</span>' : ''}</p>
+                                </div>
+                            </div>
+                            <button onclick="markAsComplete(${booking.id})" class="ml-4 bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700 transition duration-200 whitespace-nowrap">
+                                Mark as Complete
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderCompletedBookings() {
+            const container = document.getElementById('completedBookings');
+            const noBookings = document.getElementById('noCompletedBookings');
+
+            if (bookings.completed.length === 0) {
+                container.innerHTML = '';
+                noBookings.classList.remove('hidden');
+                return;
+            }
+
+            noBookings.classList.add('hidden');
+
+            container.innerHTML = bookings.completed.map(booking => {
+                const date = new Date(booking.date);
+                const formattedDate = date.toLocaleDateString('en-US', {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+
+                return `
+                    <div class="bg-gray-50 rounded-lg shadow p-6 border-l-4 border-green-500">
+                        <div class="flex items-start">
+                            <svg class="w-6 h-6 text-green-600 mr-3 mt-1" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                            </svg>
+                            <div class="flex-1">
+                                <h4 class="text-lg font-bold text-gray-800 mb-2">${booking.service}</h4>
+                                <div class="space-y-1 text-sm text-gray-600">
+                                    <p><span class="font-semibold">Customer:</span> ${booking.name}</p>
+                                    <p><span class="font-semibold">Address:</span> ${booking.address}</p>
+                                    <p><span class="font-semibold">Date & Time:</span> ${formattedDate} at ${booking.time}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function markAsComplete(bookingId) {
+            const index = bookings.active.findIndex(b => b.id === bookingId);
+            if (index > -1) {
+                const [booking] = bookings.active.splice(index, 1);
+                bookings.completed.push(booking);
+                renderVendorDashboard();
+            }
+        }
+
+        // ===========================
+        // Initialize App
+        // ===========================
+
+        renderServiceCards();
+    </script>
+</body>
+</html>
